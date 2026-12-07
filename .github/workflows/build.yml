@@ -1,0 +1,39 @@
+name: Build uChain
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            configure: cmake -B build -A x64 -DCMAKE_BUILD_TYPE=Release
+          - name: macOS
+            os: macos-latest
+            configure: cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Configure (downloads JUCE)
+        run: ${{ matrix.configure }}
+
+      - name: Build
+        run: cmake --build build --config Release --target uChain_All --parallel 4
+
+      - name: Upload plugin
+        uses: actions/upload-artifact@v6
+        with:
+          name: uChain-${{ matrix.name }}
+          path: |
+            build/uChain_artefacts/Release/VST3
+            build/uChain_artefacts/Release/AU
+          if-no-files-found: error
